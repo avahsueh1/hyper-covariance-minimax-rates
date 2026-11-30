@@ -8,8 +8,8 @@ Numerical experiments and theoretical notes studying estimation of a shared $p \
    - **Plain LS:** Accumulates normal equations over batches of 128 tasks for $\mathbb{E}[y_\ell y_\ell^T \mid X_\ell] - \sigma^2 I_n \approx X_\ell \Omega X_\ell^T / p$ and symmetrizes.
    - **One-Step Reweighted LS:** Clips the plain LS eigenvalues to $[0.25, 4.0]$ to form $\Omega_{\mathrm{pilot}}$, computes per-task whitening weights $B_\ell = (X_\ell \Omega_{\mathrm{pilot}} X_\ell^T / p + \sigma^2 I_n)^{-1/2}$, and refits least squares on $B_\ell X_\ell$ and $B_\ell (y_\ell y_\ell^T - \sigma^2 I_n) B_\ell$.
 2. **Closed-Form Gaussian Method-of-Moments** (`experiment_gaussian_moments.py`, `experiment_heterogeneous_tasks.py`, `check_unknown_noise.py`, `gaussian_moments_theory.md`):
-   - Forms $T_\ell = X_\ell^T(y_\ell y_\ell^T - \sigma^2 I_n)X_\ell$ and inverts $\mathbb{E}[T_\ell] = [n(n+1)\Omega + n\operatorname{tr}(\Omega)I_p]/p$ in closed form without forming a $p^2 \times p^2$ linear system.
-   - Extends to known heterogeneous task sizes $n_\ell$ via $q_\ell = n_\ell(n_\ell + 1)$ weighting, and to unknown heterogeneous noise variances $\sigma_\ell^2$ by separating the trace-free matrix component $S_{\ell,\mathrm{tf}}$ from the scalar moment $v_\ell = \|X_\ell^T y_\ell\|_2^2 - p\|y_\ell\|_2^2$.
+   - Forms $T_\ell = X_\ell^T(y_\ell y_\ell^T - \sigma^2 I_n)X_\ell$ and inverts $\mathbb{E}[T_\ell] = [n(n+1)\Omega + n\,\mathrm{tr}(\Omega)I_p]/p$ in closed form without forming a $p^2 \times p^2$ linear system.
+   - Extends to known heterogeneous task sizes $n_\ell$ via $q_\ell = n_\ell(n_\ell + 1)$ weighting, and to unknown heterogeneous noise variances $\sigma_\ell^2$ by separating the trace-free matrix component $S_{\ell,\mathrm{tf}}$ from the scalar moment $v_\ell = \lVert X_\ell^T y_\ell \rVert_2^2 - p\lVert y_\ell \rVert_2^2$.
 
 ## Key Results (All with `p = 12` unless noted, seeds `0–19`)
 
