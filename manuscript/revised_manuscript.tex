@@ -1,0 +1,354 @@
+\documentclass[11pt]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{question}[theorem]{Question}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{toolA}{Tool A (Gaussian divergence)}
+\newtheorem*{toolB}{Tool B (Gilbert--Varshamov packing)}
+\newtheorem*{toolC}{Tool C (Fano's inequality)}
+\newcommand{\Om}{\Omega}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\op}{\mathrm{op}}
+\title{Minimax Rates for Hyper-covariance Estimation\\from Underdetermined Tasks}
+\author{}
+\date{Revised manuscript\quad December 2, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Meta-learning uses related training tasks to improve prediction on a new task with limited observations. We study a Gaussian random-effects model in which each task draws a coefficient vector with covariance $\Om/p$ and generates $n$ noisy linear observations. The shared hyper-covariance determines the regularization geometry for new tasks. We investigate its estimation when every training task is underdetermined, $n<p$. Over a bounded-spectrum covariance class, we establish a squared Frobenius minimax lower bound of order $\min\{1,p^2/L\}$ for arbitrary designs. For designs with uniformly distributed rank-$n$ row spaces, the bound sharpens to $\min\{1,p^4/[Ln(n+1)]\}$. For independent standard Gaussian designs, a closed-form Gaussian moment estimator has risk at most $C p^4/[Ln(n+1)]$, matching the latter dependence in the small-risk regime. Consequently, uniform expected Frobenius consistency in this Gaussian setting is achievable precisely when $p^4/[Ln(n+1)]\to0$. The original numerical experiments compare least-squares and one-step reweighted estimators with a local Fisher-information benchmark. Operator-norm optimality and the risk of the reweighted estimator remain separate questions.
+\end{abstract}
+\noindent\textbf{Keywords:} meta-learning; random effects; covariance estimation; minimax lower bounds; Fano's method.
+
+\section{Introduction}
+Meta-learning seeks to transfer what was learned on many related tasks to a new task with little data \cite{baxter,kong,tripuraneni}. In a random-effects regression model, each task has its own coefficient vector, while the covariance shared by these vectors describes which parameter directions vary together. Estimating that covariance can inform the regularization used on a new task. Random-effects multi-task learning \cite{balasubramanian}, generalized ridge meta-learning \cite{jin}, and covariance recovery from compressed observations \cite{azizyan,pourkamali} provide complementary perspectives on this statistical problem.
+
+Jin, Balasubramanian and Paul \cite{jin} study coefficients $\bar\beta^{(\ell)}\in\R^p$ with mean zero and covariance $\Om/p$. Their analysis connects the inverse hyper-covariance to the optimal generalized ridge penalty, and shows that consistent plug-in estimation can attain the oracle predictive risk under their assumptions. Their method-of-moments estimator matches $y^{(\ell)}y^{(\ell)\top}$ to $X^{(\ell)}\Om X^{(\ell)\top}/p+\sigma^2I$.
+
+Theorem 3.1 of the cited arXiv version gives an $O_P(\sqrt{p^2/L})$ bound in operator norm. Assumption 3.1.1 requires a nonvanishing fraction $L_0/L\to c>0$ of tasks with limiting aspect ratios $\gamma_\ell=p/n_\ell\le1-\delta$ for some $\delta>0$, together with bounded aspect ratios, uniformly controlled design-covariance spectra, and sub-Gaussian coefficient and noise conditions. The authors describe $p^2/L\to0$ as impractical when $p$ is very large. This assumption excludes the setting where every task is underdetermined. An $O_P$ bound is not, without further tail or moment control, an expected squared-error bound.
+
+Here every task reveals only the rank-$n$ view $X^{(\ell)}\Om X^{(\ell)\top}$ of a $p\times p$ matrix. We ask how much information those views contain and how estimation depends on $n,p,L$. A lower bound addresses what every estimator must incur; an upper bound identifies an estimator that achieves a specified rate. Their comparison requires the same observation model and loss.
+
+\paragraph{Our contributions.}
+\begin{enumerate}
+\item We establish squared Frobenius lower bounds for arbitrary designs and for uniformly random row spaces, retaining explicit constants and allowing zero observation noise when the response covariance is nondegenerate.
+\item For independent standard Gaussian designs, we incorporate the team's closed-form moment upper bound. It matches the lower bound's dependence on $n,p,L$ when $p^4/[Ln(n+1)]\lesssim1$. The upper bound is for the Gaussian moment estimator, not the one-step reweighted estimator.
+\item We retain the original Fisher-information and estimator experiments, and clarify their inferential scope and reproducibility. They assess finite-sample performance without proving a uniform minimax guarantee for reweighted least squares.
+\end{enumerate}
+
+\paragraph{Related work.}
+\textit{Meta-learning and random effects.} The model of \cite{jin} builds on high-dimensional ridge asymptotics \cite{dobriban}; related random-effects multi-task models appear in \cite{balasubramanian}. Other theoretical work studies shared linear representations \cite{tripuraneni} or mixtures of regressions \cite{kong}. These targets differ from estimation of a full shared coefficient covariance, while sharing the goal of learning useful structure across tasks \cite{baxter}.
+
+\textit{Minimax covariance estimation.} With direct samples $z_\ell\sim N(0,\Om)$, many structured covariance classes have established rates; for example, \cite{cai} treats bandable classes in operator and Frobenius norms. We use the standard Fano and Gilbert--Varshamov framework \cite{yu,tsybakov,cover}. Here $z_\ell=\sqrt p\,\bar\beta^{(\ell)}$ is observed only through task-specific linear measurements.
+
+\textit{Compressed and partial observations.} Sparse matrix and covariance sketches are studied in \cite{dasarathy}; rank-one quadratic measurements are treated in \cite{chen,cairop}, often for structured targets. Missing-coordinate covariance estimation \cite{lounici} corresponds to designs whose rows select coordinates. Our responses give $n$ correlated measurements of one latent vector, with a rank-$n$ covariance view per task.
+
+Two especially close comparisons are unstructured compressed covariance estimation \cite{azizyan} and unbiased sample-covariance recovery from general independent random projections \cite{pourkamali}. The former identifies a quadratic compression penalty in effective sample size; the latter includes Gaussian projection matrices. Trace-debiasing of a back-projected covariance should therefore not be presented as a new algebraic mechanism. The contribution must be assessed at the level of noise assumptions, coefficient scaling, target loss, and finite-sample guarantees. This revision retains every reference from the original draft and adds these two comparisons; a broader literature review remains a separate editorial task.
+
+\section{Preliminaries}
+\paragraph{Model.}
+Task $\ell=1,\ldots,L$ draws $\bar\beta^{(\ell)}\sim N(0,\Om/p)$ and supplies a dataset of $n$ feature-response pairs satisfying $y_i^{(\ell)}=(x_i^{(\ell)})^\top\bar\beta^{(\ell)}+\varepsilon_i^{(\ell)}$. Stacking the observations gives
+\begin{equation}\label{eq:model}
+y^{(\ell)}=X^{(\ell)}\bar\beta^{(\ell)}+\varepsilon^{(\ell)},\qquad
+\bar\beta^{(\ell)}\sim N(0,\Om/p),\quad\varepsilon^{(\ell)}\sim N(0,\sigma^2 I_n).
+\end{equation}
+The task coefficients and noise vectors are independent across tasks and of each other. The known noise variance satisfies $\sigma^2\ge0$. Observed designs $X^{(\ell)}\in\R^{n\times p}$ are fixed, or random and independent of coefficients and noise, with a joint law that does not depend on $\Om$. Integrating out the latent coefficient gives
+\begin{equation}\label{eq:conditional}
+y^{(\ell)}\mid X^{(\ell)}\sim N(0,\Sigma_{X^{(\ell)}}(\Om)),\qquad
+\Sigma_X(\Om)=p^{-1}X\Om X^\top+\sigma^2I_n.
+\end{equation}
+This conditions on the observed design, not on the unobserved coefficient. If $\sigma^2=0$, assume each design has rank $n$ almost surely so that the conditional law is nondegenerate. Independent designs are explicitly assumed for the random-design theorems below.
+
+\paragraph{Parameter space and loss.}
+Let $\mathbb S^p$ denote symmetric $p\times p$ matrices and let $\mathbb S^p_0$ denote those with zero diagonal. For $0<m_0<M_0$, define
+\[
+\mathcal C(m_0,M_0)=\{\Om\in\mathbb S^p:m_0 I\preceq\Om\preceq M_0 I\},\qquad
+R_F(n,p,L)=\inf_{\widehat\Om}\sup_{\Om\in\mathcal C(m_0,M_0)}\E_\Om\|\widehat\Om-\Om\|_F^2.
+\]
+The estimator is a measurable function of all observed designs and responses, and expectation includes random designs. The loss is unnormalized: $\|H\|_F^2=\sum_{ij}H_{ij}^2$. The squared operator-norm risk $R_{\op}$ is defined analogously. We use $\|H\|_{\op}\le\|H\|_F\le\sqrt p\|H\|_{\op}$ and the Loewner order $\preceq$. Throughout the original lower bounds, $m_0\le1/2$ and $M_0\ge3/2$. Write $P_X$ for the orthogonal row-space projection and $m=p(p-1)/2$ for the number of off-diagonal upper-triangular positions.
+
+\paragraph{Tools and their roles.}
+The following standard statements are separated from the numbered research results to retain the original result numbering.
+\begin{toolA}
+For positive definite $A,B\in\mathbb S^n$,
+\[\KL(N(0,A)\|N(0,B))=\tfrac12\{\tr(B^{-1}A)-n-\log\det(B^{-1}A)\}.\]
+\end{toolA}
+This converts covariance perturbations into distinguishability of response distributions.
+\begin{toolB}
+If $m\ge8$, there is $V\subset\{0,1\}^m$ with $|V|\ge2^{m/8}$ and pairwise Hamming distance at least $m/8$ \cite[Lemma 2.9]{tsybakov}.
+\end{toolB}
+This constructs many separated covariance alternatives.
+\begin{toolC}
+For laws $(P_v)_{v\in V}$ and any decoder $\psi$,
+\[\max_v P_v(\psi\ne v)\ge1-\frac{\max_{v\ne w}\KL(P_v\|P_w)+\log2}{\log|V|}.\]
+\end{toolC}
+This turns a packing with controlled divergence into an estimation lower bound \cite{yu,cover}.
+
+\section{Main results}
+\subsection{How much does one task reveal?}
+The first lemma replaces exact Gaussian divergence by a symmetric quadratic bound without a small-perturbation assumption.
+\begin{lemma}[Quadratic divergence bound]\label{lem:quad}
+For $A,B\succ0$ in $\mathbb S^n$,
+\[\KL(N(0,A)\|N(0,B))\le\tfrac12\tr((A-B)B^{-1}(A-B)A^{-1}).\]
+If $A,B\succeq G\succ0$, the divergence is at most $\tfrac12\|G^{-1/2}(A-B)G^{-1/2}\|_F^2$.
+\end{lemma}
+The signal-covariance scale cancels in this upper bound: the observable perturbation and the noise-free baseline both involve the design scale. This does not mean that positive-noise information is independent of design scaling; it means the following upper bound is uniform in that scaling.
+\begin{lemma}[Per-task divergence]\label{lem:task}
+Let $\Om,\Om'\succeq I/2$, $X\in\R^{n\times p}$, and $P=P_X$. If $\sigma^2>0$ or $\operatorname{rank}X=n$, then
+\[\KL(N(0,\Sigma_X(\Om))\|N(0,\Sigma_X(\Om')))\le2\|P(\Om-\Om')P\|_F^2.\]
+\end{lemma}
+A task cannot distinguish perturbations whose compression to its row space vanishes, consistent with the non-identifiability examples in \cite{jin}. Summing this bound motivates a design constant.
+\begin{definition}[Design visibility]\label{def:visibility}
+For row-space projections $P_\ell$, define
+\[\bar\rho=\sup_{D\in\mathbb S^p_0\setminus\{0\}}\frac1L\sum_{\ell=1}^L\frac{\E\|P_\ell D P_\ell\|_F^2}{\|D\|_F^2}\in[0,1].\]
+The expectation is trivial for fixed designs.
+\end{definition}
+Contraction gives $\bar\rho\le1$. Equality holds if every design has full column rank. One full-rank task alone is insufficient: with two tasks, one full-rank design and one zero design, $\bar\rho=1/2$ (take positive noise). More generally equality requires a common nonzero direction in $\mathbb S^p_0$ preserved by every projection almost surely.
+
+\subsection{Lower bounds}
+\begin{proposition}[General lower bound]\label{prop:general}
+Let $p\ge9$, $\sigma^2\ge0$, $m_0\le1/2$, $M_0\ge3/2$, and $\bar\rho>0$. Under the model's nondegeneracy assumptions,
+\[R_F(n,p,L)\ge2^{-14}\min\{1,p^2/(L\bar\rho)\}.\]
+In particular $R_F\ge2^{-14}\min\{1,p^2/L\}$ for every admissible choice of designs. If $\bar\rho=0$, the same constant lower bound follows directly from the zero-divergence packing used in the proof.
+\end{proposition}
+To evaluate visibility for random row spaces, we need their exact second moment.
+\begin{lemma}[Random projections]\label{lem:projection}
+Let $P$ project onto a uniformly distributed $n$-dimensional subspace of $\R^p$, where $1\le n\le p$ and $p\ge2$. For every $D\in\mathbb S^p$,
+\begin{align*}
+\E\tr(PDPD)&=\alpha_{n,p}\|D\|_F^2+\beta_{n,p}(\tr D)^2,\\
+\alpha_{n,p}&=\frac{n(np+p-2)}{p(p-1)(p+2)},\qquad
+\beta_{n,p}=\frac{n(p-n)}{p(p-1)(p+2)}.
+\end{align*}
+If $\tr D=0$, then $\E\|PDP\|_F^2=\alpha_{n,p}\|D\|_F^2\le n(n+1)\|D\|_F^2/p^2$.
+\end{lemma}
+Standard Gaussian design entries yield a uniform row space and full row rank almost surely when $n\le p$. Since every zero-diagonal symmetric matrix has zero trace, the lemma applies to the visibility definition.
+\begin{theorem}[Lower bound for rotation-invariant designs]\label{thm:rotation}
+Let $p\ge9$, $1\le n\le p$, $\sigma^2\ge0$, $m_0\le1/2$, and $M_0\ge3/2$. Suppose designs are independent, have uniformly distributed rank-$n$ row spaces, and have rank $n$ almost surely. Then
+\begin{align*}
+R_F(n,p,L)&\ge2^{-14}\min\left\{1,\frac{p^4}{Ln(n+1)}\right\},\\
+R_{\op}(n,p,L)&\ge2^{-14}\min\left\{\frac1p,\frac{p^3}{Ln(n+1)}\right\}.
+\end{align*}
+\end{theorem}
+Here rotation invariance describes the design row spaces, not the coefficient covariance.
+
+\paragraph{Proof outline.}
+Take $\Om_v=I+aS(v)$ for a Gilbert--Varshamov code on the $m$ off-diagonal positions. The symmetric matrix $S(v)$ has zero diagonal and upper-triangular entries $v_{ij}\in\{0,1\}$. With $a\le1/(2p)$ these alternatives lie in $\mathcal C(1/2,3/2)$, and distinct alternatives are separated by at least $a\sqrt m/2$ in Frobenius norm. Lemma~\ref{lem:task}, conditional independence, and the parameter-free design law bound joint divergence by $4a^2L\bar\rho m$. Choosing $a^2\asymp\min\{p^{-2},(L\bar\rho)^{-1}\}$ controls divergence relative to $\log|V|$. Fano gives Proposition~\ref{prop:general}, and Lemma~\ref{lem:projection} gives Theorem~\ref{thm:rotation}. The operator bound follows from $\|H\|_{\op}^2\ge\|H\|_F^2/p$. Appendix A supplies the full proofs.
+
+\subsection{Discussion and comparison with upper bounds}
+\paragraph{Effective sample size.}
+The lower bound is consistent with the heuristic effective sample size $Ln^2/p^2$ relative to direct observations of $z_\ell\sim N(0,\Om)$. It is not an exact information equivalence. Each random subspace reveals an $n\times n$ covariance block, rather than $n$ unrelated scalar measurements. Counting $Ln$ scalar observations alone would miss this dependence and suggest $p^3/(Ln)$. Related quadratic compression penalties already appear in \cite{azizyan}.
+
+For direct observation, the sample covariance $S=L^{-1}\sum_\ell z_\ell z_\ell^\top$ obeys
+\[\E\|S-\Om\|_F^2=\frac{(\tr\Om)^2+\|\Om\|_F^2}{L}\asymp\frac{p^2}{L}.\]
+Direct observation is equivalent to noiseless tasks with full-column-rank designs; $n=p$ alone does not imply equivalence when observation noise is positive. For Gaussian designs, Appendix C now provides a moment-estimator upper bound. Table~\ref{tab:rates} distinguishes this theorem from empirical evidence and from the operator-norm guarantee of \cite{jin}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Rates in the small-risk regime, up to fixed-parameter constants. The last row records a squared in-probability scale, not an expected-risk theorem.}\label{tab:rates}
+\begin{tabular}{p{.29\linewidth}p{.13\linewidth}p{.25\linewidth}p{.22\linewidth}}
+\toprule
+Setting & Loss & Upper bound or scale & Lower bound\\\midrule
+Direct observation & Squared Frobenius & $p^2/L$ (sample covariance) & $p^2/L$\\
+Gaussian designs, $n\le p$ & Squared Frobenius & $p^4/[Ln(n+1)]$ (Appendix C) & $p^4/[Ln(n+1)]$\\
+Sufficiently sampled tasks, \cite{jin} & Squared operator & $p^2/L$ ($O_P$ scale) & Different design assumptions; not paired here\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Implications for consistency.}
+Proposition~\ref{prop:general} requires $p^2/L\to0$ for uniform expected Frobenius consistency under any design. For uniformly random row spaces the necessary condition strengthens to $p^4/[Ln(n+1)]\to0$. Appendix C makes this sufficient for independent standard Gaussian designs. These Frobenius statements do not establish the necessity of the operator-norm condition in \cite[Theorem 3.1]{jin}. For directly observed coefficients and $L\gtrsim p$, the sample covariance has squared operator-norm risk of order $p/L$; the transferred lower bound also has that scale when $n\asymp p$ and $L\gtrsim p^2$, where its constant cap is inactive. Closing the noisy-task operator-norm gap requires an appropriate argument in that loss.
+
+\begin{question}\label{q:operator}
+For noisy standard Gaussian designs with $n\asymp p$, what is the sharp operator-norm risk, and is the $p^2/L$ squared in-probability scale of the moment-method guarantee loose by a factor of $p$? The noiseless invertible-design case is already a direct-observation benchmark.
+\end{question}
+\begin{conjecture}[Revised saturation and estimator scope]\label{conj:rw}
+For independent standard Gaussian designs and $1\le n\le p$, a suitably constrained one-step reweighted moment estimator satisfies
+\[\sup_{\Om\in\mathcal C(m_0,M_0)}\E_\Om\|\widehat\Om-\Om\|_F^2\le C\min\left\{p,\frac{p^4}{Ln(n+1)}\right\},\]
+with $C$ depending only on $m_0,M_0,\sigma^2$.
+\end{conjecture}
+The original dimension-free upper cap is replaced by the natural order-$p$ cap of the unnormalized loss. Appendix C proves this form for a different, closed-form Gaussian moment estimator; it does not prove Conjecture~\ref{conj:rw}. The original constant-cap lower bound matches the upper bound only in the small-risk regime. Stronger sign-matrix lower bounds in the repository theory notes are not silently substituted for Theorem~\ref{thm:rotation}, which has broader design and zero-noise coverage.
+
+\paragraph{Limitations.}
+The constant $2^{-14}$ is not optimized. The lower bound is uniform over noise levels, while the numerical Fisher benchmark depends on noise. A sharper analysis could retain signal-to-noise dependence. Dense off-diagonal packings do not address sparse classes, such as those in \cite[Theorems 3.2--3.4]{jin}. Covariance loss, operator loss, and excess prediction risk remain distinct targets.
+
+\section{Experiments}
+We retain the original draft's numerical values in Tables~\ref{tab:crb} and \ref{tab:est}; they are source-reported results, not newly regenerated measurements in this revision. Unless stated otherwise, the reported simulations use $\Om=I_p$, $\sigma^2=1$, and independent standard Gaussian design entries.
+
+\paragraph{Fisher-information benchmark.}
+For a draw of $L=6000$ designs, the original experiment computes
+\[F=\sum_{\ell=1}^L\frac1{2p^2}K_\ell\otimes K_\ell,\qquad K_\ell=X^{(\ell)\top}\Sigma_{X^{(\ell)}}(I)^{-1}X^{(\ell)},\]
+restricted to symmetric matrices. To interpret $\tr(F^{-1})$ as Frobenius variance, use a Frobenius-orthonormal symmetric basis: $E_{ii}$ and $(E_{ij}+E_{ji})/\sqrt2$ for $i<j$. Equivalently, if these basis matrices are $B_a$,
+\[F_{ab}=\frac1{2p^2}\sum_\ell\tr\!\left(\Sigma_\ell^{-1}X_\ell B_aX_\ell^\top\Sigma_\ell^{-1}X_\ell B_bX_\ell^\top\right).\]
+The reported CRB is $\tr(F^{-1})$, a local unbiased variance benchmark, not a minimax lower bound for arbitrary biased estimators. The normalized values in Table~\ref{tab:crb} vary moderately with $n/p$ at fixed noise. Their upward drift near $n=p$ is consistent with a changing design spectrum; this finite table alone does not prove a spectral explanation.
+
+\begin{table}[ht]
+\centering
+\caption{Original normalized Fisher benchmark $L\,\mathrm{CRB}\,n(n+1)/p^4$. Dashes are retained missing entries.}\label{tab:crb}
+\begin{tabular}{lrrrrr}\toprule
+ & $n=1$ & $n=2$ & $n=4$ & $n=8$ & $n=p$\\\midrule
+$p=16,\ \sigma^2=1$ &5.02&5.01&5.23&5.94&7.70\\
+$p=24,\ \sigma^2=1$ &4.88&4.73&4.83&5.21&7.43\\
+$p=16,\ \sigma^2=0$ &1.21&1.17&1.15&1.13&--\\
+$p=24,\ \sigma^2=0$ &1.19&1.13&1.10&1.09&--\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Moment estimators.}
+The unconstrained least-squares estimator is the symmetric-matrix version of equation (16) of \cite{jin} without its positive-definiteness constraint:
+\[\widehat\Om_{\mathrm{LS}}\in\mathop{\arg\min}_{A\in\mathbb S^p}\sum_{\ell=1}^L\left\|y^{(\ell)}y^{(\ell)\top}-\sigma^2I-\frac1pX^{(\ell)}AX^{(\ell)\top}\right\|_F^2.\]
+For one-step reweighting, clip the LS eigenvalues to $[1/4,4]$ to form $\widehat\Om_{\mathrm{pilot}}$, set $W_\ell=\Sigma_{X^{(\ell)}}(\widehat\Om_{\mathrm{pilot}})^{-1}$, and minimize the same objective after replacing each residual $R$ by $W_\ell^{1/2}RW_\ell^{1/2}$. The final estimator is not itself necessarily positive definite.
+
+The original implementation describes $p^2\times p^2$ systems followed by symmetrization. A stable implementation can instead solve directly in $p(p+1)/2$ symmetric coordinates. In particular, at $n=1$, unconstrained $p^2$ coordinates contain a skew-symmetric null space, so an ordinary inverse is inappropriate. Appendix B records the revised computational convention.
+
+The reported task budgets are $L=\lfloor5c p^4/[n(n+1)]\rfloor$, $c\in\{1,4\}$, averaged over 20 replications, or 10 for $p\in\{8,16\}$. If the error scales as $p^4/[Ln(n+1)]$, its normalized value should stay of constant order and be broadly stable when $L$ is quadrupled.
+
+\begin{table}[ht]
+\centering\small
+\caption{Original squared Frobenius errors and normalized errors $Ln(n+1)\,\mathrm{err}/p^4$. All 14 rows are retained.}\label{tab:est}
+\begin{tabular}{rrr rrrr}\toprule
+$p$&$n$&$L$&LS error&RW error&LS norm.&RW norm.\\\midrule
+12&1&51840&1.241&1.039&6.20&5.20\\
+12&1&207360&0.320&0.280&6.39&5.60\\
+12&2&17280&1.268&1.025&6.34&5.12\\
+12&2&69120&0.319&0.270&6.38&5.41\\
+12&3&8640&1.343&1.111&6.71&5.55\\
+12&3&34560&0.332&0.269&6.64&5.38\\
+12&6&2468&1.461&1.067&7.31&5.33\\
+12&6&9874&0.402&0.305&8.03&6.10\\
+12&12&664&2.137&1.565&10.68&7.82\\
+12&12&2658&0.599&0.421&11.97&8.42\\
+8&2&3413&1.517&1.143&7.58&5.72\\
+8&4&1024&1.934&1.392&9.67&6.96\\
+16&2&54613&1.074&0.943&5.37&4.72\\
+16&8&4551&1.545&1.203&7.73&6.02\\\bottomrule
+\end{tabular}
+\end{table}
+
+The reweighted normalized errors range from approximately $4.7$ to $8.4$. Quadrupling task counts approximately quarters error. The unweighted estimator has similar scaling but can have a constant about $50\%$ larger when $n$ is near $p$. These small-dimensional identity-covariance experiments do not establish a uniform risk bound. The repository additionally contains correlated-covariance, prediction, and Gaussian moment experiments; those results are not substituted for the original tables here.
+
+\section{Conclusion}
+The lower bounds require $p^2/L\to0$ for uniform expected Frobenius consistency under arbitrary admissible designs. For uniformly random row spaces, the necessary condition strengthens to $p^4/[Ln(n+1)]\to0$. The Gaussian moment upper bound in Appendix C makes this condition sufficient for independent standard Gaussian designs. These are vanishing-ratio conditions: fixed inequalities such as $L\gtrsim p^2$ alone do not establish consistency.
+
+The original Fisher and reweighted-estimator experiments support the proposed dependence on compression, while remaining finite-dimensional evidence. Open directions include a theorem for the reweighted estimator, sharper operator-norm rates, explicit signal-to-noise dependence, heterogeneous task sizes, sparse covariance classes, and the excess prediction risk of plug-in generalized ridge regression. The repository contains further heterogeneous-task and unknown-noise analyses; reconciling those extensions with a full global minimax theorem is beyond the original constant-cap lower-bound argument retained here.
+
+\begin{thebibliography}{16}
+\bibitem{balasubramanian} K. Balasubramanian, K. Yu, and T. Zhang. High-dimensional joint sparsity random effects model for multi-task learning. arXiv:1309.6814, 2013.
+\bibitem{baxter} J. Baxter. A model of inductive bias learning. Journal of Artificial Intelligence Research, 12:149--198, 2000.
+\bibitem{cairop} T. T. Cai and A. Zhang. ROP: Matrix recovery via rank-one projections. 2015.
+\bibitem{cai} T. T. Cai, C.-H. Zhang, and H. H. Zhou. Optimal rates of convergence for covariance matrix estimation. 2010.
+\bibitem{chen} Y. Chen, Y. Chi, and A. J. Goldsmith. Exact and stable covariance estimation from quadratic sampling via convex programming. IEEE Transactions on Information Theory, 61(7):4034--4059, 2015.
+\bibitem{cover} T. M. Cover and J. A. Thomas. Elements of Information Theory. Wiley, 1991.
+\bibitem{dasarathy} G. Dasarathy, P. Shah, B. N. Bhaskar, and R. D. Nowak. Sketching sparse matrices, covariances, and graphs via tensor products. IEEE Transactions on Information Theory, 61(3):1373--1388, 2015.
+\bibitem{dobriban} E. Dobriban and S. Wager. High-dimensional asymptotics of prediction: Ridge regression and classification. Annals of Statistics, 46(1):247--279, 2018.
+\bibitem{jin} Y. Jin, K. Balasubramanian, and D. Paul. Meta-learning with generalized ridge regression: High-dimensional asymptotics, optimality and hyper-covariance estimation. arXiv:2403.19720v1, 2024. \url{https://arxiv.org/abs/2403.19720v1}.
+\bibitem{kong} W. Kong, R. Somani, Z. Song, S. Kakade, and S. Oh. Meta-learning for mixed linear regression. Proceedings of ICML, pages 5394--5404, PMLR, 2020.
+\bibitem{lounici} K. Lounici. High-dimensional covariance matrix estimation with missing observations. 2014.
+\bibitem{tripuraneni} N. Tripuraneni, C. Jin, and M. Jordan. Provable meta-learning of linear representations. Proceedings of ICML, pages 10434--10443, PMLR, 2021.
+\bibitem{tsybakov} A. B. Tsybakov. Introduction to Nonparametric Estimation. Springer, 2009. Translated by V. Zaiats.
+\bibitem{yu} B. Yu. Assouad, Fano, and Le Cam. In Festschrift for Lucien Le Cam: Research Papers in Probability and Statistics, pages 423--435. Springer, 1997.
+\bibitem{azizyan} M. Azizyan, A. Krishnamurthy, and A. Singh. Extreme compressive sampling for covariance estimation. arXiv:1506.00898. \url{https://arxiv.org/abs/1506.00898}.
+\bibitem{pourkamali} F. Pourkamali-Anaraki. Estimation of the sample covariance matrix from compressive measurements. arXiv:1512.08887. \url{https://arxiv.org/abs/1512.08887}.
+\end{thebibliography}
+
+\appendix
+\section{Proofs of the original lower-bound results}
+\begin{proof}[Proof of Lemma~\ref{lem:quad}]
+Let $\lambda_1,\ldots,\lambda_n>0$ be the eigenvalues of $B^{-1}A$. Tool A gives $\KL=\tfrac12\sum_i h(\lambda_i)$, $h(\lambda)=\lambda-1-\log\lambda$. Since $\log\lambda\ge1-1/\lambda$, $h(\lambda)\le\lambda+1/\lambda-2$. Therefore
+\begin{align*}
+2\KL&\le\tr(B^{-1}A)+\tr(A^{-1}B)-2n\\
+&=\tr((AB^{-1}-I)(I-BA^{-1}))\\
+&=\tr((A-B)B^{-1}(A-B)A^{-1}).
+\end{align*}
+For $E=A-B\in\mathbb S^n$, $A,B\succeq G$ implies $A^{-1},B^{-1}\preceq G^{-1}$ and $EB^{-1}E\preceq EG^{-1}E$. Monotonicity of trace against a positive semidefinite matrix yields
+\[\tr(A^{-1}EB^{-1}E)\le\tr(A^{-1}EG^{-1}E)\le\tr(G^{-1}EG^{-1}E)=\|G^{-1/2}EG^{-1/2}\|_F^2.\]
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:task}]
+Write $\Delta=\Om-\Om'$, $A=\Sigma_X(\Om)$, and $B=\Sigma_X(\Om')$. Both dominate $G=\sigma^2I_n+XX^\top/(2p)$, which is invertible under the stated conditions. For positive rank $r$, take the compact SVD $X=U\operatorname{diag}(s)V^\top$, with $U\in\R^{n\times r}$, $V\in\R^{p\times r}$, and $s_i>0$. Then $P=VV^\top$. On the range of $U$, $G^{-1/2}$ acts by $(\sigma^2+s_i^2/(2p))^{-1/2}$ and
+\[G^{-1/2}(A-B)G^{-1/2}=p^{-1}U\Lambda V^\top\Delta V\Lambda U^\top,\quad
+\Lambda=\operatorname{diag}\left(\frac{s_i}{\sqrt{\sigma^2+s_i^2/(2p)}}\right)\preceq\sqrt{2p}\,I_r.\]
+Consequently its squared Frobenius norm is at most $4\|V^\top\Delta V\|_F^2=4\|P\Delta P\|_F^2$. Lemma~\ref{lem:quad} gives the result. For $X=0$ and positive noise, both response laws coincide and the assertion is immediate.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:projection}]
+Orthogonal invariance implies that $q(D)=\E\tr(PDPD)$ is a conjugation-invariant quadratic form on $\mathbb S^p$. The scalar and trace-zero symmetric subspaces are inequivalent irreducible components, so $q(D)=\alpha\|D\|_F^2+\beta(\tr D)^2$. At $D=I$, $\alpha p+\beta p^2=n$. For $n<p$, taking $D=e_1e_1^\top$ gives $e_1^\top Pe_1\sim\operatorname{Beta}(n/2,(p-n)/2)$ and $\alpha+\beta=n(n+2)/[p(p+2)]$. Solving yields the stated formulas. At the endpoint $n=p$, $P=I$ deterministically and the same formulas give $\alpha=1$, $\beta=0$, without invoking a beta distribution with a zero parameter.
+
+For trace-zero $D$, $\|PDP\|_F^2=\tr(PDPD)$. Finally $\alpha\le n(n+1)/p^2$ is equivalent to
+\[p(np+p-2)\le(n+1)(p^2+p-2),\]
+or $-2p\le(n+1)(p-2)$, valid for $p\ge2$.
+\end{proof}
+
+\begin{remark}\label{rem:mc}
+The original draft reports a Monte Carlo check of Lemma~\ref{lem:projection} at $p=9,n=3$ using $2\times10^5$ draws. Its empirical ratio $\E\tr(PDPD)/\|D\|_F^2$ was $0.12881$, versus the formula $0.12879$. This numerical statement is retained as source-reported evidence.
+\end{remark}
+
+\begin{proof}[Proof of Proposition~\ref{prop:general}]
+\textit{Packing.} Index the $m=p(p-1)/2\ge36$ upper-triangular off-diagonal positions. For $v\in\{0,1\}^m$, put $v_{ij}$ in both $(i,j)$ and $(j,i)$ to obtain $S(v)\in\mathbb S^p_0$. Choose the code $V$ from Tool B and $\Om_v=I+aS(v)$, $0<a\le1/(2p)$. Since $\|S(v)\|_{\op}\le\|S(v)\|_F\le\sqrt{2m}<p$, all alternatives lie in $\mathcal C(1/2,3/2)\subseteq\mathcal C(m_0,M_0)$. For distinct alternatives,
+\[\|\Om_v-\Om_w\|_F^2=2a^2d_H(v,w)\ge a^2m/4.\]
+\textit{Divergence.} Let $P_v$ be the joint law of all designs and responses. Condition on all observed designs. Their law is parameter-free, and the response laws are conditionally independent. For $D=S(v)-S(w)$, Lemma~\ref{lem:task} gives
+\[\KL(P_v\|P_w)\le2a^2\sum_\ell\E\|P_\ell DP_\ell\|_F^2\le2a^2L\bar\rho\|D\|_F^2\le4a^2L\bar\rho m.\]
+\textit{Fano.} Choose
+\[a^2=\min\left\{\frac1{4p^2},\frac{\log2}{128L\bar\rho}\right\}.\]
+Then the maximum divergence is at most $m\log2/32\le\tfrac14\log|V|$, since $\log|V|\ge m\log2/8$. Tool C yields error probability at least $1-1/4-8/m\ge1/2$. Decode an estimator by its nearest packing point. A wrong decision implies $\|\widehat\Om-\Om_v\|_F\ge a\sqrt m/4$, so
+\[\sup_{\Om\in\mathcal C(m_0,M_0)}\E\|\widehat\Om-\Om\|_F^2\ge\frac{a^2m}{32}.\]
+If the first term determines $a^2$, this is $(p-1)/(256p)\ge1/288$. Otherwise it is
+\[\frac{\log2\,p(p-1)}{8192L\bar\rho}\ge\frac{8\log2}{9\cdot8192}\frac{p^2}{L\bar\rho}.\]
+Both numerical constants exceed $2^{-14}$. Taking the infimum proves the claim; $\bar\rho\le1$ gives the design-free consequence. If $\bar\rho=0$, take $a^2=1/(4p^2)$: all the displayed divergences are zero, and the same constant risk lower bound follows.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rotation}]
+Each $P_\ell$ has the law in Lemma~\ref{lem:projection}. Every $D\in\mathbb S^p_0$ is trace-zero, hence $\bar\rho=\alpha_{n,p}\le n(n+1)/p^2$. Proposition~\ref{prop:general} gives the Frobenius bound. Full row rank permits Lemma~\ref{lem:task} at zero noise. For every estimator and parameter, $\E\|\widehat\Om-\Om\|_{\op}^2\ge\E\|\widehat\Om-\Om\|_F^2/p$. Supremum over parameters followed by infimum over estimators gives $R_{\op}\ge R_F/p$.
+\end{proof}
+
+\section{Simulation details and reproducibility}
+The original draft describes normal equations $\sum_\ell J_\ell^\top J_\ell$, with $J_\ell=(W_\ell^{1/2}X^{(\ell)})\otimes(W_\ell^{1/2}X^{(\ell)})$, and least-squares solution followed by symmetrization. To match the displayed objective, the design operator includes the factor $1/p$; equivalently one may rescale the target consistently. For plain LS, $W_\ell=I$. For $n=1$, or any deficient system, use a rank-aware least-squares solve or symmetric coordinates, rather than an unchecked inverse.
+
+The draft reports Monte Carlo standard errors below $5\%$ of the means for $p\in\{12,16\}$ and below $10\%$ for $p=8$. These uncertainty claims are retained but were not independently regenerated for every original table row. Table~\ref{tab:crb} uses one design draw per configuration, so it includes design-sampling fluctuations.
+
+The existing project scripts include \texttt{replicate\_table3.py} and \texttt{replicate\_table3\_reweighted.py}. The separate validation contribution uses a Frobenius-orthonormal symmetric basis, explicit rank and conditioning checks, source-hashed metadata, and Monte Carlo standard errors. Its tests verify exact direct-observation recovery and the identity Fisher benchmark $(p^2+p)/L$. These tests validate computational identities; they do not certify the original numerical tables.
+
+\noindent\url{https://github.com/avahsueh1/hyper-covariance-minimax-rates}\par
+\noindent Validation branch: \texttt{codex/manuscript-validation}.
+\begin{verbatim}
+python -m unittest discover -s tests -p test_noisy_tasks.py -v
+python -m experiments.noisy_tasks --output results/local/noisy
+\end{verbatim}
+
+\section{Gaussian moment upper bound}
+This appendix incorporates the upper-bound argument already developed in the team's \texttt{gaussian\_moments\_theory.md}; it is distinct from the original lower-bound proofs and is not a new attribution of that team work. The trace-debiasing principle has precedents in \cite{azizyan,pourkamali}.
+
+For independent standard Gaussian designs, define
+\[T_\ell=X_\ell^\top(y_\ell y_\ell^\top-\sigma^2I_n)X_\ell,\quad
+\bar T=L^{-1}\sum_\ell T_\ell,\quad
+\widehat\Om_G=\frac{p}{n(n+1)}\left(\bar T-\frac{\tr\bar T}{p+n+1}I_p\right).\]
+\begin{theorem}[Gaussian moment upper bound]\label{thm:upper}
+For $1\le n\le p$, independent standard Gaussian designs, Gaussian coefficients and noise as in \eqref{eq:model}, and $\Om\in\mathcal C(m_0,M_0)$, the estimator is unbiased and
+\[\sup_{\Om\in\mathcal C(m_0,M_0)}\E\|\widehat\Om_G-\Om\|_F^2\le C(M_0,\sigma^2)\frac{p^4}{Ln(n+1)}.\]
+Its projection onto $\mathcal C(m_0,M_0)$ has risk at most $C'\min\{p,p^4/[Ln(n+1)]\}$. The proof permits any fixed $\sigma^2\ge0$.
+\end{theorem}
+\begin{proof}
+Gaussian fourth moments, separating equal and distinct design rows, give
+\[\E T=\frac1p\E(X^\top X\Om X^\top X)=\frac{n(n+1)\Om+n\tr(\Om)I}{p}=:\mathcal M(\Om).\]
+The equal-row contribution is $n(2\Om+\tr(\Om)I)$ and the distinct-row contribution is $n(n-1)\Om$. Taking a trace and solving yields
+\[\mathcal M^{-1}(B)=\frac{p}{n(n+1)}\left(B-\frac{\tr B}{p+n+1}I\right).\]
+On trace-zero matrices this map multiplies by $p/[n(n+1)]$; on scalar matrices it multiplies by $p/[n(p+n+1)]$. Its Frobenius operator norm is therefore at most $p/[n(n+1)]$. Independence and unbiasedness give the exact risk identity
+\[\E\|\widehat\Om_G-\Om\|_F^2=L^{-1}\E\|\mathcal M^{-1}(T_1)-\Om\|_F^2\le\frac{p^2}{Ln^2(n+1)^2}\E\|T_1\|_F^2.\]
+Write $s=X^\top y$. Then $T=ss^\top-\sigma^2X^\top X$ and
+\[\|T\|_F^2\le2\|s\|_2^4+2\sigma^4\|X^\top X\|_F^2.\]
+Conditional on $X$, $s$ is centered Gaussian with covariance $\Sigma_s=p^{-1}X^\top X\Om X^\top X+\sigma^2X^\top X$, rank at most $n$, and operator norm at most $(M_0/p)\|X\|_{\op}^4+\sigma^2\|X\|_{\op}^2$. Thus
+\[\E[\|s\|_2^4\mid X]=(\tr\Sigma_s)^2+2\|\Sigma_s\|_F^2\le3n^2\|\Sigma_s\|_{\op}^2.\]
+For $n\le p$, Gaussian matrix spectral moments satisfy $\E\|X\|_{\op}^k\le C_k p^{k/2}$, $k=4,8$; integrating the Gaussian spectral-norm tail above $\sqrt n+\sqrt p$ gives dimension-independent constants. Consequently
+\[\E\|s\|_2^4\le6(C_8M_0^2+C_4\sigma^4)n^2p^2,\quad
+\E\|X^\top X\|_F^2\le C_4np^2.\]
+It follows that $\E\|T\|_F^2\le(12C_8M_0^2+14C_4\sigma^4)n^2p^2$, giving $Cp^4/[L(n+1)^2]\le Cp^4/[Ln(n+1)]$. Finally, Euclidean projection onto the closed convex spectral interval cannot increase distance to a member of the class. Its squared diameter is at most $(M_0-m_0)^2p$, proving the cap.
+\end{proof}
+Combining this upper bound with Theorem~\ref{thm:rotation} establishes matching dependence in the small-risk regime, while leaving the original constant-cap versus order-$p$ global saturation gap explicit.
+\end{document}
