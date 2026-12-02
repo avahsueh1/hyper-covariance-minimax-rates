@@ -1,0 +1,3 @@
+# Project update 2026-12-02
+
+Ava requested a tested GitHub contribution and William-comment response document. Local checkout was stale; remote main already contains substantial team experiments and Gaussian moment theory. This contribution adds independent symmetric-coordinate validation, six tests, and manuscript reconciliation. Eleven local tests passed in total. Confirmed partial simulations are recorded in VALIDATION.md; environment disconnected before final outputs were recovered. Full bibliography and Overleaf integration remain outstanding. Preserve credit for existing team work. This is a repository context record, not a claim that ChatGPT general memory was updated.

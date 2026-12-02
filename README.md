@@ -45,3 +45,7 @@ python3 check_unknown_noise.py               # Unknown heterogeneous noise varia
 ```
 
 See [gaussian_moments_theory.md](gaussian_moments_theory.md) for the non-asymptotic upper/lower bound proofs, heterogeneous-task and unknown-noise extensions, and literature comparisons.
+
+## Independent manuscript validation
+
+See [the validation notes](docs/VALIDATION.md) for an independent symmetric-coordinate implementation, exact benchmark tests, and confirmed partial simulation results. The [manuscript companion](docs/william_comments_resolved.md) addresses William's December 2 annotations and reconciles the draft with the existing Gaussian moment theory. [Editable LaTeX](docs/william_comments_resolved.tex) is also included. The expanded literature review remains open.
